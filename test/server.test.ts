@@ -221,15 +221,21 @@ describe('Fogbound server', () => {
     expect(f.status).toBe(200);
     expect(f.body.shot.outcome).toBe(trace(3, puzzle.rocks));
     expect((await borrow(3)).status).toBe(409);
-    const r = await submit(puzzle.rocks, [{ port: 3, borrowed: false }]);
-    expect(r.body.result.ranked).toBe(false);
-    expect(r.body.result.scoreHalf).toBe(2);
-    expect(r.body.stats.players).toBe(0);
+    // logged out on today's post: beams are fine, but charting would leak the rocks
+    const leak = await submit(puzzle.rocks, [{ port: 3, borrowed: false }]);
+    expect(leak.status).toBe(409);
+    expect(leak.body.message).toMatch(/Log in/);
+    expect(JSON.stringify(leak.body)).not.toContain('"rocks"');
 
     const old = todaysPost();
     setDay(MONDAY + 2);
     await rollover();
     usePost(old);
+    // yesterday's fog is free practice, even logged out, and shows the answer
+    const lo = await submit(puzzle.rocks, [{ port: 3, borrowed: false }]);
+    expect(lo.body.result.ranked).toBe(false);
+    expect(lo.body.result.scoreHalf).toBe(2);
+    expect(lo.body.stats.players).toBe(0);
     as(9);
     const a = await app.request('/api/init');
     const ab = (await a.json()) as InitResponse;

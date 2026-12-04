@@ -537,22 +537,32 @@ const Game = ({ data }: { data: InitResponse }) => {
                 </div>
               ) : (
                 <div className="actions">
-                  {!data.loggedIn && onReddit() && (
-                    <button className="btn btn-ghost" onClick={askLogin}>
-                      Log in to rank
+                  {!data.loggedIn && data.isToday ? (
+                    <button className="btn btn-lamp" onClick={askLogin}>
+                      Log in to chart
                     </button>
+                  ) : (
+                    <>
+                      {!data.loggedIn && onReddit() && (
+                        <button className="btn btn-ghost" onClick={askLogin}>
+                          Log in to rank
+                        </button>
+                      )}
+                      <button
+                        className="btn btn-lamp"
+                        disabled={
+                          busy ||
+                          buoys.length !== puzzle.k ||
+                          shots.length === 0
+                        }
+                        onClick={() => void chart()}
+                      >
+                        {armedFor === buoys.join()
+                          ? 'Chart anyway'
+                          : 'Chart the fog'}
+                      </button>
+                    </>
                   )}
-                  <button
-                    className="btn btn-lamp"
-                    disabled={
-                      busy || buoys.length !== puzzle.k || shots.length === 0
-                    }
-                    onClick={() => void chart()}
-                  >
-                    {armedFor === buoys.join()
-                      ? 'Chart anyway'
-                      : 'Chart the fog'}
-                  </button>
                 </div>
               )}
             </div>

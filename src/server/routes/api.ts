@@ -220,6 +220,12 @@ api.post('/submit', (c) =>
     if (!validBuoys(buoys, puzzle.k))
       throw new GameError(`Place exactly ${puzzle.k} buoys`);
 
+    // Today's rocks are only revealed to a logged-in keeper's ranked run;
+    // otherwise a logged-out tab could read the answer before playing ranked.
+    if (!userId && day === today)
+      throw new GameError(
+        'Log in to chart today’s fog. Older fogs are free to practice.'
+      );
     const ranked = Boolean(userId) && day === today;
     if (!ranked || !userId) {
       const claimed =
