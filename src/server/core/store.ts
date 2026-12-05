@@ -12,7 +12,10 @@ import { MS_PER_DAY } from '../../shared/day';
 import {
   BORROW_CAP,
   FUEL,
+  HOUSE_FUEL,
+  HOUSE_NAME,
   countWrong,
+  housePorts,
   scoreHalf,
   starsFor,
   type Puzzle,
@@ -98,6 +101,32 @@ const lampOf = async (day: number, port: number): Promise<Lamp> => {
     fires: Number(fires ?? 0),
     borrows: Number(borrows ?? 0),
   };
+};
+
+/* ---------------- the lighthouse ---------------- */
+
+/** Holder id for lamps the app lights itself. Never a Reddit user id. */
+export const HOUSE_ID = 'house';
+export { housePorts };
+
+/**
+ * Light today's lighthouse lamps once, so the first keeper of the day can
+ * already borrow a beam. Never overwrites a lamp a keeper has lit.
+ */
+export const lightHouseLamps = async (
+  day: number,
+  puzzle: Puzzle
+): Promise<void> => {
+  const key = K.lamps(day);
+  if (!(await redis.hSetNX(key, 'house', '1'))) return;
+  for (const p of housePorts(puzzle)) {
+    if (await redis.hSetNX(key, `h${p}`, HOUSE_ID))
+      await redis.hSet(key, {
+        [`n${p}`]: HOUSE_NAME,
+        [`f${p}`]: String(HOUSE_FUEL),
+      });
+  }
+  await expireDayKey(key, day);
 };
 
 /* ---------------- runs (a keeper's beams today) ---------------- */
@@ -227,13 +256,16 @@ export const borrowLamp = async (
   }
   const name = holderName ?? 'a keeper';
   await commitShot(day, userId, port, encodeShot(outcome, true, name));
-  await Promise.all([
-    redis.hIncrBy(lampKey, `b${port}`, 1),
-    redis.zIncrBy(K.credit(day), holder, 1),
-    redis.hIncrBy(K.user(holder), 'guided', 1),
-    redis.zIncrBy(K.guidedBoard, holder, 1),
-  ]);
-  await expireDayKey(K.credit(day), day);
+  await redis.hIncrBy(lampKey, `b${port}`, 1);
+  if (holder !== HOUSE_ID) {
+    // the lighthouse helps for free: only real keepers earn credit
+    await Promise.all([
+      redis.zIncrBy(K.credit(day), holder, 1),
+      redis.hIncrBy(K.user(holder), 'guided', 1),
+      redis.zIncrBy(K.guidedBoard, holder, 1),
+    ]);
+    await expireDayKey(K.credit(day), day);
+  }
   return {
     shot: { port, outcome, borrowed: true, from: name },
     lamp: await lampOf(day, port),

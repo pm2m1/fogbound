@@ -94,11 +94,11 @@ export const Coach = ({
         </Mini>
       </div>
       <p className="coach-econ">
-        Your lamp costs <b>1</b>. Lamps other players lit glow amber: borrow one
-        to reuse their beam for <b>½</b>, and they get the credit. A wrong buoy
-        costs <b>5</b>. <b>Par</b> is what an expert needs today: lower is
-        better. Lamps are named like chess squares: <b>S3</b> is the 3rd lamp on
-        the bottom.
+        Your lamp costs <b>1</b>. Glowing lamps were lit by the lighthouse or
+        other players: borrow one to reuse its beam for <b>½</b> (players get
+        the credit). A wrong buoy costs <b>5</b>. <b>Par</b> is what an expert
+        needs today: lower is better. Lamps are named like chess squares:{' '}
+        <b>S3</b> is the 3rd lamp on the bottom.
       </p>
       <div className="actions">
         <button className="btn btn-ghost" onClick={onPractice}>

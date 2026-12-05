@@ -701,7 +701,7 @@ export const Bay = ({
             )}
             {litByOthers && (
               <g className="fuel">
-                {Array.from({ length: lamp.fuel }, (_, i) => (
+                {Array.from({ length: Math.min(lamp.fuel, 3) }, (_, i) => (
                   <path
                     key={i}
                     transform={`translate(${-0.13 + i * 0.13} .4)`}

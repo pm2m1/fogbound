@@ -29,6 +29,7 @@ import { ensurePuzzle } from '../core/rollover';
 import {
   GameError,
   borrowLamp,
+  lightHouseLamps,
   bumpStreak,
   buildResult,
   fireLamp,
@@ -103,6 +104,7 @@ api.get('/init', (c) =>
       reddit.getCurrentUsername(),
     ]);
     const ranked = Boolean(userId) && day === today;
+    if (day === today) await lightHouseLamps(day, puzzle);
     const [stats, recap, number, lamps, me, run, stored] = await Promise.all([
       getStats(day),
       getRecap(day),

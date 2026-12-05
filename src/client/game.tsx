@@ -27,7 +27,7 @@ import {
   trace,
 } from '../shared/beam';
 import { shortDateLabel } from '../shared/day';
-import { fmtHalf, scoreHalf } from '../shared/puzzle';
+import { HOUSE_NAME, fmtHalf, keeperLabel, scoreHalf } from '../shared/puzzle';
 import { Bay, markersFor, type Flash } from './components/Bay';
 import { BeamLog } from './components/BeamLog';
 import { BoardFrame } from './components/BoardFrame';
@@ -270,7 +270,9 @@ const Game = ({ data }: { data: InitResponse }) => {
         /* no haptics here */
       }
       const pair = markersFor(nextShots).get(port)?.pair ?? 0;
-      const prefix = r.shot.borrowed ? `Borrowed from u/${r.shot.from}. ` : '';
+      const prefix = r.shot.borrowed
+        ? `Borrowed from ${keeperLabel(r.shot.from ?? '')}. `
+        : '';
       setNote(prefix + explain(port, r.shot.outcome, pair));
     } catch (e) {
       const msg =
@@ -337,7 +339,9 @@ const Game = ({ data }: { data: InitResponse }) => {
     if (note) return note;
     if (selected !== null) {
       if (canBorrow)
-        return `u/${selLamp!.by} lit this. Borrow it to reuse their beam for ½ (they get the credit), or fire your own for 1.`;
+        return selLamp!.by === HOUSE_NAME
+          ? 'The lighthouse lit this to get you started. Borrow it to reuse its beam for ½, or fire your own for 1.'
+          : `u/${selLamp!.by} lit this. Borrow it to reuse their beam for ½ (they get the credit), or fire your own for 1.`;
       return 'Tap Fire to send the beam.';
     }
     if (shots.length === 0) return 'Tap a lamp to aim a beam into the fog.';

@@ -17,8 +17,23 @@ import type {
 } from '../src/shared/api';
 import { MS_PER_DAY } from '../src/shared/day';
 import { buildSpace, isUnique, trace } from '../src/shared/beam';
-import { getPuzzle } from '../src/server/core/store';
-import { BORROW_CAP, FUEL } from '../src/shared/puzzle';
+import {
+  HOUSE_ID,
+  borrowLamp,
+  brightestKeeper,
+  fireLamp,
+  getPuzzle,
+  getRun,
+  guidedToday,
+  housePorts,
+} from '../src/server/core/store';
+import {
+  BORROW_CAP,
+  FUEL,
+  HOUSE_FUEL,
+  HOUSE_LAMPS,
+  HOUSE_NAME,
+} from '../src/shared/puzzle';
 
 const app = new Hono();
 app.route('/api', api);
@@ -96,7 +111,10 @@ describe('Fogbound server', () => {
     expect(d.puzzle.k).toBe(3);
     expect(JSON.stringify(d)).not.toContain('rocks');
     expect(d.lamps).toHaveLength(32);
-    expect(d.lamps.every((l) => l.by === null)).toBe(true);
+    // only the lighthouse's lamps are lit before anyone plays
+    const lit = d.lamps.filter((l) => l.by !== null);
+    expect(lit).toHaveLength(HOUSE_LAMPS);
+    expect(lit.every((l) => l.by === HOUSE_NAME)).toBe(true);
     expect(d.result).toBeNull();
   }, 30_000);
 
@@ -210,6 +228,94 @@ describe('Fogbound server', () => {
     });
     expect(d3.me?.guided).toBe(6);
   }, 60_000);
+
+  it('keeps the lamp economy exact when requests race', async () => {
+    // Every fake Redis call is atomic and yields, like real Redis, so
+    // Promise.all interleaves these requests step by step.
+    setDay(MONDAY + 1);
+    await rollover();
+    const day = MONDAY + 1;
+    const puzzle = (await getPuzzle(day))!;
+    const out = (p: number) => trace(p, puzzle.rocks);
+    const settle = (ps: Promise<unknown>[]) => Promise.allSettled(ps);
+    const ok = (r: PromiseSettledResult<unknown>[]) =>
+      r.filter((x) => x.status === 'fulfilled').length;
+
+    await fireLamp(day, 't2_owner', 'owner', 5, out(5));
+
+    // 8 keepers grab the same lamp at once: only FUEL of them get it
+    const grab = await settle(
+      [...Array(8).keys()].map((i) => borrowLamp(day, `t2_race${i}`, 5, out(5)))
+    );
+    expect(ok(grab)).toBe(FUEL);
+    expect(await guidedToday(day, 't2_owner')).toBe(FUEL);
+
+    // one keeper borrows 6 lamps at once: the daily cap still holds
+    for (const p of [20, 21, 22, 23, 24, 25])
+      await fireLamp(day, 't2_owner', 'owner', p, out(p));
+    const spree = await settle(
+      [20, 21, 22, 23, 24, 25].map((p) =>
+        borrowLamp(day, 't2_greedy', p, out(p))
+      )
+    );
+    expect(ok(spree)).toBe(BORROW_CAP);
+    const run = await getRun(day, 't2_greedy');
+    expect(run.borrows).toBe(BORROW_CAP);
+    expect(run.shots).toHaveLength(BORROW_CAP); // no ghost shots from rollbacks
+
+    // the same lamp fired twice at once by one keeper counts once
+    const twice = await settle([
+      fireLamp(day, 't2_double', 'double', 30, out(30)),
+      fireLamp(day, 't2_double', 'double', 30, out(30)),
+    ]);
+    expect(ok(twice)).toBe(1);
+    expect((await getRun(day, 't2_double')).shots).toHaveLength(1);
+  });
+
+  it('lights two lighthouse lamps so nobody starts alone, crediting no one', async () => {
+    setDay(MONDAY + 1);
+    await rollover();
+    const day = MONDAY + 1;
+    const puzzle = (await getPuzzle(day))!;
+    const [a, b] = housePorts(puzzle) as [number, number];
+    expect(a).not.toBe(b);
+    expect(Math.floor(a / 8)).not.toBe(Math.floor(b / 8)); // two different shores
+
+    as(1);
+    const first = await init();
+    const houseLit = first.lamps
+      .filter((l) => l.by === HOUSE_NAME)
+      .map((l) => l.port);
+    expect(houseLit.sort()).toEqual([a, b].sort());
+
+    // the first keeper of the day can borrow straight away, for half price
+    const r = await borrow(a);
+    expect(r.status).toBe(200);
+    expect(r.body.shot).toMatchObject({ borrowed: true, from: HOUSE_NAME });
+
+    // nobody is credited, so the lighthouse never becomes the brightest lamp
+    expect(await guidedToday(day, HOUSE_ID)).toBe(0);
+    expect(await brightestKeeper(day)).toBeNull();
+
+    // more oil than a keeper's lamp: many players can lean on it
+    for (let u = 2; u <= 6; u++) {
+      as(u);
+      expect((await borrow(a)).status).toBe(200);
+    }
+
+    // a keeper who fires a lighthouse lamp takes it over and earns its credit
+    as(7);
+    expect((await fire(b)).status).toBe(200);
+    as(8);
+    expect((await borrow(b)).status).toBe(200);
+    expect(await guidedToday(day, 't2_u7')).toBe(1);
+
+    // visiting again never relights or resets anything
+    as(9);
+    const again = await init();
+    expect(again.lamps[b]!.by).toBe('keeper7');
+    expect(again.lamps[a]!.fuel).toBe(HOUSE_FUEL - 6);
+  });
 
   it('logged-out and archive play is practice: stateless and unranked', async () => {
     setDay(MONDAY + 1);

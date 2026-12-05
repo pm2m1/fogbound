@@ -166,8 +166,8 @@ export const Tutorial = ({
               Tap a lamp, then press <b>Fire</b>. Each beam costs 1.
             </li>
             <li>
-              Lamp already glowing? Someone fired it today. <b>Borrow</b> it for
-              ½, and they get the credit.
+              Lamp already glowing? The lighthouse or another player lit it.{' '}
+              <b>Borrow</b> it for ½ (players get the credit).
             </li>
             <li>
               Each beam cuts the <b>layouts</b> count, and fog clears where

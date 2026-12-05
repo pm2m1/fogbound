@@ -26,6 +26,27 @@ export const BORROW_CAP = 3;
 /** Borrows a freshly lit lamp can serve before it burns out. */
 export const FUEL = 3;
 
+/** The lighthouse lights a couple of lamps each day so nobody starts alone.
+ *  Borrowing them credits no one, and they hold more oil than a keeper's. */
+export const HOUSE_NAME = 'the lighthouse';
+export const HOUSE_FUEL = 30;
+export const HOUSE_LAMPS = 2;
+/** Which lamps the lighthouse lights today: fixed per day, on two different sides. */
+export const housePorts = (puzzle: Puzzle): number[] => {
+  let h = 2166136261 ^ puzzle.day;
+  for (const r of puzzle.rocks) h = Math.imul(h ^ r, 16777619);
+  h >>>= 0;
+  const first = h % PORTS;
+  const side = Math.floor(first / 8);
+  const otherSide = (side + 1 + ((h >>> 8) % 3)) % 4;
+  const second = otherSide * 8 + ((h >>> 12) % 8);
+  return [first, second].slice(0, HOUSE_LAMPS);
+};
+
+/** How a lamp's owner is named in the game. */
+export const keeperLabel = (by: string): string =>
+  by === HOUSE_NAME ? 'the lighthouse' : `u/${by}`;
+
 export type Puzzle = {
   day: number;
   /** rocks hidden today */

@@ -25,6 +25,9 @@ import { todayIndex } from '../../shared/day';
 import {
   BORROW_CAP,
   FUEL,
+  HOUSE_FUEL,
+  HOUSE_NAME,
+  housePorts,
   countWrong,
   generatePuzzle,
   publicPuzzle,
@@ -88,6 +91,12 @@ if (CROWD > 0) {
     );
   }
   for (const l of lamps) if (l.fuel === 0) l.by = null;
+}
+
+// the lighthouse lights two lamps every day, like the server
+for (const p of housePorts(puzzle)) {
+  const l = lamps[p]!;
+  if (!l.by) Object.assign(l, { by: HOUSE_NAME, fuel: HOUSE_FUEL });
 }
 
 const shots: (Shot & { from?: string })[] = [];
