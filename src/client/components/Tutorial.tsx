@@ -179,7 +179,8 @@ export const Tutorial = ({
             </li>
           </ol>
           <p className="lesson-recap-note">
-            Chart sooner and you’re guessing. Wrong buoys cost 5 each.
+            Chart sooner and you’re guessing: wrong buoys cost 5 each. Par is
+            the expert’s score: match it for ★★★.
           </p>
         </section>
       ) : (

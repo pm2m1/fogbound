@@ -159,7 +159,8 @@ export const ResultCard = ({
         </div>
       </div>
       <p className="result-explain">
-        1 per beam (½ if borrowed), +5 per wrong buoy. Lower is better.
+        1 per beam (½ if borrowed), +5 per wrong buoy. Par is what an expert
+        needs today. Lower is better.
       </p>
 
       <p className="result-line">
