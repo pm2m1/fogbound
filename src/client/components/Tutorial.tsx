@@ -85,6 +85,7 @@ export const Tutorial = ({
   const [buoys, setBuoys] = useState<number[]>([]);
   const [flash, setFlash] = useState<Flash | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [recap, setRecap] = useState(false); // last card: how the real game works
   const key = useRef(0);
 
   const step = STEPS[stepIdx]!;
@@ -132,7 +133,7 @@ export const Tutorial = ({
 
   const hint = (() => {
     if (solved)
-      return 'Found it! In the game, fog clears where rocks can’t be. Fewer beams, better score.';
+      return 'Found it! That’s the whole trick: beams tell you where rocks can’t be.';
     if (note) return note;
     if (placing) return 'Tap where the two ✕ lines cross.';
     return step.ask;
@@ -145,7 +146,9 @@ export const Tutorial = ({
       <header className="topbar">
         <div>
           <h1 className="wordmark small">Lesson</h1>
-          <div className="sub">{solved ? 'Done' : step.title}</div>
+          <div className="sub">
+            {recap ? 'The real game' : solved ? 'Done' : step.title}
+          </div>
         </div>
         <button
           className="btn btn-ghost small"
@@ -155,38 +158,74 @@ export const Tutorial = ({
         </button>
       </header>
 
-      <BoardFrame max={640} reserve={112}>
-        {(size) => (
-          <div className="stage" style={{ width: size }}>
-            <div style={{ width: size, height: size }}>
-              <Bay
-                lamps={DARK}
-                shots={shots}
-                buoys={buoys}
-                rocks={showRocks}
-                showPaths={Boolean(showRocks)}
-                flash={isTest && !solved ? flash : null}
-                beckon={beckon}
-                interactive={!solved}
-                onLamp={onLamp}
-                onCell={onCell}
-                label={
-                  step.visible
-                    ? 'Lesson: the fog is lifted so you can see the rocks'
-                    : 'Lesson test: one rock hidden'
-                }
-              />
+      {recap ? (
+        <section className="lesson-recap" aria-label="How tonight’s fog works">
+          <h2>Tonight’s fog works the same way, with more rocks</h2>
+          <ol>
+            <li>
+              Tap a lamp, then press <b>Fire</b>. Each beam costs 1.
+            </li>
+            <li>
+              Lamp already glowing? Someone fired it today. <b>Borrow</b> it for
+              ½, and they get the credit.
+            </li>
+            <li>
+              Each beam cuts the <b>layouts</b> count, and fog clears where
+              rocks can’t be.
+            </li>
+            <li>
+              At <b>1 layout</b> the rocks are certain. Tap the water to buoy
+              each one, then press <b>Chart</b>.
+            </li>
+          </ol>
+          <p className="lesson-recap-note">
+            Chart sooner and you’re guessing. Wrong buoys cost 5 each.
+          </p>
+        </section>
+      ) : (
+        <BoardFrame max={640} reserve={112}>
+          {(size) => (
+            <div className="stage" style={{ width: size }}>
+              <div style={{ width: size, height: size }}>
+                <Bay
+                  lamps={DARK}
+                  shots={shots}
+                  buoys={buoys}
+                  rocks={showRocks}
+                  showPaths={Boolean(showRocks)}
+                  flash={isTest && !solved ? flash : null}
+                  beckon={beckon}
+                  interactive={!solved}
+                  onLamp={onLamp}
+                  onCell={onCell}
+                  label={
+                    step.visible
+                      ? 'Lesson: the fog is lifted so you can see the rocks'
+                      : 'Lesson test: one rock hidden'
+                  }
+                />
+              </div>
+              <p className="hint lesson-hint" aria-live="polite">
+                {hint}
+              </p>
             </div>
-            <p className="hint lesson-hint" aria-live="polite">
-              {hint}
-            </p>
-          </div>
-        )}
-      </BoardFrame>
+          )}
+        </BoardFrame>
+      )}
 
       <div className="dock">
         <div className="actions">
-          {solved ? (
+          {solved && !recap ? (
+            <button
+              className="btn btn-lamp"
+              onClick={() => (
+                journey.interaction('tutorial-recap'),
+                setRecap(true)
+              )}
+            >
+              How the real game works
+            </button>
+          ) : solved ? (
             <>
               <button
                 className="btn btn-ghost"
