@@ -114,7 +114,8 @@ export const starsFor = (
 /** "6", "6½" */
 export const fmtHalf = (h: number): string => {
   const whole = Math.floor(h / 2);
-  return h % 2 ? `${whole}½` : `${whole}`;
+  if (h % 2 === 0) return `${whole}`;
+  return whole ? `${whole}½` : '½';
 };
 
 export const validBuoys = (buoys: unknown, k: number): buoys is number[] =>

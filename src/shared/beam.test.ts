@@ -74,6 +74,8 @@ describe('daily puzzles', () => {
       2 + 1 + 10
     );
     assert.equal(fmtHalf(13), '6½');
+    assert.equal(fmtHalf(1), '½');
+    assert.equal(fmtHalf(0), '0');
     assert.equal(starsFor(0, 12, 6), 3);
     assert.equal(starsFor(0, 18, 6), 2);
     assert.equal(starsFor(0, 30, 6), 1);
